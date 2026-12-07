@@ -1,0 +1,42 @@
+server {
+    listen 8048;
+    server_name autocadastro.protal.com.br;
+
+    return 301 https://$host:8049$request_uri;
+}
+
+server {
+    listen 8049 ssl;
+    server_name autocadastro.protal.com.br;
+    
+    # certificado e key publico do dominio(letsencrypt)
+
+    ssl_certificate     /etc/nginx/ssl/fullchain.pem;
+    ssl_certificate_key /etc/nginx/ssl/private.key;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    location / {
+	# IP do servidor HCP
+        proxy_pass https://192.168.63.82:8049;
+
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+	# Validar certificado do servidor interno(CA) pra ocmunicação entre nginx e HCP
+
+        proxy_ssl_trusted_certificate /etc/nginx/ssl/ca-interna.crt;
+        proxy_ssl_verify on;
+        proxy_ssl_verify_depth 3;
+
+        proxy_ssl_server_name on;
+        proxy_ssl_name autocadastro.protal.com.br;
+    }
+}
